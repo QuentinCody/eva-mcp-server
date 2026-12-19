@@ -1,4 +1,4 @@
-import { decodeResponseText, readResponseBytes } from "@bio-mcp/shared/http/response-reader";
+import { decodeResponseText, isJsonMediaType, readResponseBytes } from "@bio-mcp/shared/http/response-reader";
 
 /** Read errors as carefully as success; no truncation or unbounded cancellation. */
 export async function readEvaBody(response: Response, textAllowed = false): Promise<{ status: number; data: unknown }> {
@@ -14,7 +14,7 @@ export async function readEvaBody(response: Response, textAllowed = false): Prom
   if (!response.ok) throw Object.assign(new Error(`EVA HTTP ${response.status}: ${text.slice(0, 200)}`), { status: response.status, data: text });
   if (response.status !== 200 || response.headers.has("content-range")) throw Object.assign(new Error("EVA returned a partial representation"), { status: 502, data: text });
   if (textAllowed) return { status: response.status, data: text };
-  if (!response.headers.get("content-type")?.includes("json")) throw Object.assign(new Error("Expected EVA JSON, not an upstream error page"), { status: 502, data: text });
+  if (!isJsonMediaType(response.headers.get("content-type"))) throw Object.assign(new Error("Expected EVA JSON, not an upstream error page"), { status: 502, data: text });
   try { return { status: response.status, data: JSON.parse(text.replace(/^\uFEFF/, "")) }; }
   catch { throw Object.assign(new Error("EVA returned malformed JSON"), { status: 502, data: text }); }
 }
